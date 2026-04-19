@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Expense Tracker</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container py-5">
+        <header class="text-center mb-5">
+            <h1 class="display-4 fw-bold text-gradient">Expense Tracker</h1>
+            <p class="text-muted">Manage your personal finances efficiently</p>
+        </header>
+
+        <div class="row g-4">
+            <!-- Add Expense Form -->
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 rounded-4 glass-card mb-4">
+                    <div class="card-body p-4">
+                        <h4 class="card-title fw-bold mb-4"><i class="fas fa-plus-circle text-primary me-2"></i>Add Expense</h4>
+                        <form id="expense-form">
+                            <div class="mb-3">
+                                <label for="title" class="form-label text-muted fw-medium small">TITLE</label>
+                                <input type="text" class="form-control form-control-lg bg-light border-0" id="title" placeholder="e.g., Groceries" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="amount" class="form-label text-muted fw-medium small">AMOUNT (₹)</label>
+                                <input type="number" class="form-control form-control-lg bg-light border-0" id="amount" step="0.01" placeholder="0.00" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="category" class="form-label text-muted fw-medium small">CATEGORY</label>
+                                <select class="form-select form-select-lg bg-light border-0" id="category" required>
+                                    <option value="" disabled selected>Select category...</option>
+                                    <option value="Food & Dining">Food & Dining</option>
+                                    <option value="Transportation">Transportation</option>
+                                    <option value="Housing">Housing</option>
+                                    <option value="Utilities">Utilities</option>
+                                    <option value="Entertainment">Entertainment</option>
+                                    <option value="Healthcare">Healthcare</option>
+                                    <option value="Shopping">Shopping</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="mb-4">
+                                <label for="date" class="form-label text-muted fw-medium small">DATE</label>
+                                <input type="date" class="form-control form-control-lg bg-light border-0" id="date" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold py-3 mt-2 shadow-sm">
+                                Add Expense <i class="fas fa-arrow-right ms-2"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Budget Goal Component -->
+                <div class="card shadow-sm border-0 rounded-4 glass-card">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3 d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-bullseye text-warning me-2"></i>Monthly Budget</span>
+                            <button class="btn btn-sm btn-light" id="btn-edit-budget"><i class="fas fa-edit"></i></button>
+                        </h5>
+                        <div id="budget-display">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted small">Spent: <strong id="budget-spent">₹0.00</strong></span>
+                                <span class="text-muted small">Limit: <strong id="budget-limit">₹50,000.00</strong></span>
+                            </div>
+                            <div class="progress mb-2">
+                                <div class="progress-bar progress-bar-safe" id="budget-progress" role="progressbar" style="width: 0%"></div>
+                            </div>
+                            <div class="text-end small fw-medium" id="budget-status-text">0%</div>
+                        </div>
+                        <div id="budget-editor" class="d-none mt-2">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" class="form-control" id="budget-input" step="100">
+                                <button class="btn btn-success" id="btn-save-budget"><i class="fas fa-check"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Expense List, Chart, and Total -->
+            <div class="col-lg-8">
+                <!-- Total Spending Summary -->
+                <div class="card shadow-sm border-0 rounded-4 mb-4 gradient-card text-white">
+                    <div class="card-body p-4 d-flex justify-content-between align-items-center position-relative overflow-hidden">
+                        <div class="position-absolute end-0 top-0 opacity-10" style="transform: translate(20%, -20%);">
+                            <i class="fas fa-chart-pie fa-10x"></i>
+                        </div>
+                        <div class="z-index-1">
+                            <h5 class="mb-1 text-white-50 fw-medium">Total Spending</h5>
+                            <h1 class="mb-0 fw-bold display-5" id="total-spending">₹0.00</h1>
+                        </div>
+                        <div class="icon-circle bg-white text-primary shadow z-index-1 d-none d-sm-flex">
+                            <i class="fas fa-wallet fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual Chart -->
+                <div class="card shadow-sm border-0 rounded-4 mb-4">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3"><i class="fas fa-chart-line text-primary me-2"></i>Spending Category Breakdown</h5>
+                        <div class="chart-container d-flex justify-content-center">
+                            <canvas id="expenseChart" style="max-height: 250px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Expense Table with Filters -->
+                <div class="card shadow-sm border-0 rounded-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4 class="card-title fw-bold mb-0"><i class="fas fa-list text-primary me-2"></i>Expenses</h4>
+                            <button class="btn btn-sm btn-success" id="export-csv"><i class="fas fa-file-csv me-1"></i> Export CSV</button>
+                        </div>
+                        
+                        <!-- Search and Filters -->
+                        <div class="row g-2 mb-4 bg-light p-3 rounded-3">
+                            <div class="col-md-5">
+                                <input type="text" class="form-control form-control-sm" id="search-input" placeholder="Search by title...">
+                            </div>
+                            <div class="col-md-4">
+                                <select class="form-select form-select-sm" id="filter-category">
+                                    <option value="all">All Categories</option>
+                                    <option value="Food & Dining">Food & Dining</option>
+                                    <option value="Transportation">Transportation</option>
+                                    <option value="Housing">Housing</option>
+                                    <option value="Utilities">Utilities</option>
+                                    <option value="Entertainment">Entertainment</option>
+                                    <option value="Healthcare">Healthcare</option>
+                                    <option value="Shopping">Shopping</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <select class="form-select form-select-sm" id="sort-by">
+                                    <option value="date-desc">Newest First</option>
+                                    <option value="date-asc">Oldest First</option>
+                                    <option value="amount-desc">Highest Amount</option>
+                                    <option value="amount-asc">Lowest Amount</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle custom-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Title</th>
+                                        <th>Category</th>
+                                        <th>Amount</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expense-list">
+                                    <!-- Dynamic content will go here -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="empty-state" class="text-center py-5 d-none">
+                            <div class="d-inline-flex justify-content-center align-items-center bg-light rounded-circle mb-3" style="width: 80px; height: 80px;">
+                                <i class="fas fa-receipt fa-2x text-muted opacity-50"></i>
+                            </div>
+                            <h5 class="text-secondary fw-semibold">No expenses found</h5>
+                            <p class="text-muted small">Add an expense to get started!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Expense Modal -->
+    <div class="modal fade" id="editExpenseModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content border-0 rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-edit text-primary me-2"></i>Edit Expense</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="edit-expense-form">
+                        <input type="hidden" id="edit-id">
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-medium small">TITLE</label>
+                            <input type="text" class="form-control bg-light border-0" id="edit-title" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-medium small">AMOUNT (₹)</label>
+                            <input type="number" class="form-control bg-light border-0" id="edit-amount" step="0.01" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted fw-medium small">CATEGORY</label>
+                            <select class="form-select bg-light border-0" id="edit-category" required>
+                                <option value="Food & Dining">Food & Dining</option>
+                                <option value="Transportation">Transportation</option>
+                                <option value="Housing">Housing</option>
+                                <option value="Utilities">Utilities</option>
+                                <option value="Entertainment">Entertainment</option>
+                                <option value="Healthcare">Healthcare</option>
+                                <option value="Shopping">Shopping</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label text-muted fw-medium small">DATE</label>
+                            <input type="date" class="form-control bg-light border-0" id="edit-date" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold">Update Summary</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
